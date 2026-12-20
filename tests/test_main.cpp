@@ -217,8 +217,9 @@ void badSave() {
 void consoleCommands() {
     TestFile file;
     Game game;
-    std::istringstream input("\nMOVES E2\ne2e5\nE2 E4\nmove e7 e5\nsave " + file.slot +
-        "\nnew\nload " + file.slot + "\nhistory\nmove new\ne 2e4\nh9h2\nmoves i9\n"
+    // 启动和 new 后都要先选择双人模式。
+    std::istringstream input("1\n\nMOVES E2\ne2e5\nE2 E4\nmove e7 e5\nsave " + file.slot +
+        "\nnew\n1\nload " + file.slot + "\nhistory\nmove new\ne 2e4\nh9h2\nmoves i9\n"
         "move g1 f3 extra\nload bad.name\nquit\ng1f3\n");
     std::ostringstream output;
     runConsole(game, input, output);
