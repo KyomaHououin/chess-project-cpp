@@ -12,6 +12,8 @@ private:
     Position current;
     Rules rules;
     std::vector<Move> history;  // 只记录正式接受的着法
+    // previous[i] 是 history[i] 落子前的局面，用于重复和棋与还原自定义开局。
+    std::vector<Position> previous;
 
 public:
     // 以下仅声明的函数由 C 同学在 game.cpp / save.cpp 定义。
@@ -47,6 +49,7 @@ public:
         Position next;
         Result result = rules.tryStep(current, m, next);
         if (result == Result::Ok) {
+            previous.push_back(current);
             history.push_back(m);
             current = next;
         }
