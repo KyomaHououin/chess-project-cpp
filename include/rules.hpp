@@ -3,8 +3,9 @@
 #include "board.hpp"
 #include "pieces.hpp"
 
-#include <vector>
 
+#include <vector>
+//用来判断一步棋是否合法以及为什么
 enum class Result {
     Ok,
     Outside,
