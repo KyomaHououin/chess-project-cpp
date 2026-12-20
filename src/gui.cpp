@@ -177,7 +177,7 @@ const RectF historyBox(748,318,284,210);
 struct Table {
     Game game;
     std::mt19937 rng{std::random_device{}()};
-    bool cpu = false, flipped = false, dirty = false;
+    bool cpu = false, flipped = false, dirty = false, aborted = false;
     Square selected, pending, hover, drag;
     int mouseX = 0, mouseY = 0;
     std::vector<Square> targets;
@@ -186,6 +186,7 @@ struct Table {
     float scale = 1, dx = 0, dy = 0;
 
     bool active() const {
+        if (aborted) return false;
         GameStatus s = game.getStatus();
         return s == GameStatus::Playing || s == GameStatus::Check;
     }
@@ -232,7 +233,7 @@ struct Table {
         if (!thinking()) return;
         Move move;
         if (chooseCpuMove(game,move,rng)) submit(move);
-        else { cpu = false; notice = L"电脑选步失败，已切换为双人"; }
+        else { aborted = true; notice = L"电脑选步失败，本局已终止，请开始新局"; clearSelection(); }
     }
     void action(HWND window, int id) {
         if ((id==Local && !cpu) || (id==Computer && cpu)) return;
@@ -254,6 +255,7 @@ struct Table {
             notice.clear();
         }
         dirty=false;
+        aborted=false;
         scroll=0;
         clearSelection();
     }

@@ -13,7 +13,7 @@
 
 ## 终端版与测试
 
-在项目根目录运行 `.\build\chess.exe`。编译需要将 g++ 加入 PATH。若当前 `build.cmd` 的 CORE 列表尚未加入 `src\cpu.cpp`，可用下列 PowerShell 命令直接编译并测试。
+在项目根目录运行 `.\build\chess.exe`。编译需要将 g++ 加入 PATH。运行 `.\build.cmd` 会编译游戏与测试，并依次执行两类测试（`build`、`run`、`test` 可指定只编译、直接游玩或完整测试）。也可用下列 PowerShell 命令手动编译并测试。
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
@@ -66,9 +66,9 @@ quit
 | `include/notation.hpp` | 统一转换棋子、坐标和走法，界面和存档都用同一套记法 |
 | `include/game.hpp`、`src/game.cpp` | Game 持有局面、裁判、棋谱和历史局面。查询落点、重置游戏、禁止终局后走棋、判断三次重复 |
 | `src/save.cpp` | 把起始局面和棋谱保存为文本。在临时 Game 中验证并重放，全部成功后才替换当前游戏 |
-| `tests/test_main.cpp` | 测试入口。01–14 测对局、交互和基本存读档，15–24 测规则和异常边界，25–26 调用 A 的测试，另测第 100 个半回合将死 |
+| `tests/test_main.cpp` | 测试入口。01–14 测对局、交互和基本存读档，15–24 测规则和异常边界，25–26 调用 A 的测试，27 测第 100 个半回合将死 |
 | `tests/test_a.hpp`、`tests/test_a_integration.hpp` | 棋盘、六种棋子、攻击格、接口以及标准开局前四层走法计数 |
-| `tests/test_restart.cmd` | 27–28 实际退出再启动游戏，验证存档后的特殊走法和终局锁定 |
+| `tests/test_restart.cmd` | 28–29 实际退出再启动游戏，验证存档后的特殊走法和终局锁定 |
 | `build.cmd` | 编译游戏和测试，依次执行两类测试 |
 
 一次走棋从 `runConsole` 进入 `Game::tryMove(from, to, promotion)`。它检查终局后，调用已有的 `tryMove(Move)`。裁判在副本上试走并负责换边。Game 仅在成功时记录历史并采用新局面。图形版的 src/gui.cpp 通过同一个 Game 接口走棋，双方共用 src/cpu.cpp 选择电脑走法。

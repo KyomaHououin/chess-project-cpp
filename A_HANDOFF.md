@@ -1,5 +1,7 @@
 # A 模块交接与验证
 
+> 说明：本文是 A 模块交接阶段的记录。文末提到的“团队基线还没有 B 的 rules.cpp、使用教学版裁判验证”是当时状态；B 的正式裁判接入后的最终构建、测试结果与复测方法以 [C_TESTS.md](C_TESTS.md) 和 [README.md](README.md) 为准。
+
 基于团队仓库 `a111689`。沿用 [types.hpp](include/types.hpp) 的枚举顺序、坐标和升变表示，以及 [game.hpp](include/game.hpp) 的查询、历史和落子接口。A 的代码不依赖图形库。
 
 ## 独立测试
