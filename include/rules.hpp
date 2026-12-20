@@ -16,7 +16,8 @@ enum class Result {
     KingTarget,
     BadPath,
     NeedsPromotion,
-    SelfCheck
+    SelfCheck,
+    InvalidPromotion  // 非升变走法指定了升变棋子，或选择了王、兵等非法类型
 };
 
 class Rules {
