@@ -1,11 +1,42 @@
+#include "cpu.hpp"
 #include "console.hpp"
 #include "game.hpp"
 #include "notation.hpp"
 #include <algorithm>
 #include <iostream>
 #include <sstream>
-
+#include <random>
 namespace {
+static void selectMode(std::istream& in, std::ostream& out,
+                       bool& vsComputer, Color& computerColor)
+{
+    out << "\n================ 选择模式 ================\n"
+        << "  1. 双人对战 (Player vs Player)\n"
+        << "  2. 人机对战 (你执白，电脑执黑)\n"
+        << "========================================\n"
+        << "请输入序号: " << std::flush;
+
+    std::string line;
+    while (true) {
+        if (!std::getline(in, line)) {
+            vsComputer = false; // 输入异常默认双人
+            return;
+        }
+        if (line == "1") {
+            vsComputer = false;
+            out << "已开启双人模式\n";
+            return;
+        }
+        if (line == "2") {
+            vsComputer = true;
+            computerColor = Color::Black;
+            out << "已开启人机模式，你执白先行\n";
+            return;
+        }
+        out << "输入无效，请输入 1 或 2: " << std::flush;
+    }
+}
+
 void help(std::ostream& out) {
     out << "  moves e2     查看合法落点，也可只输入 e2\n"
         << "  e2e4         走棋，也可输入 e2 e4 或 move e2 e4\n"
@@ -97,12 +128,52 @@ void fileCommand(Game& game, bool saving, const std::string& slot, std::ostream&
 } // namespace
 
 void runConsole(Game& game, std::istream& in, std::ostream& out) {
-    out << "国际象棋  |  本地双人\n"
+    out << "国际象棋\n"
         << "大写为白方，小写为黑方。K 王、Q 后、R 车、B 象、N 马、P 兵。\n";
     help(out);
     showBoard(game, out);
     std::string line;
+
+    bool vsComputer = false;
+    Color computerColor = Color::Black;
+    std::mt19937 rng(std::random_device{}());
+    bool cpuBroken = false; // 新增：标记本局电脑是否异常
+
+    selectMode(in, out, vsComputer, computerColor);
+
     while (true) {
+        GameStatus status = game.getStatus();
+        bool gameActive = (status == GameStatus::Playing || status == GameStatus::Check);
+
+        if (vsComputer && gameActive && game.getCurrentPlayer() == computerColor && !cpuBroken) {
+            Move aiMove;
+            bool moveSelected = chooseCpuMove(game, aiMove, rng);
+
+            // 选棋失败：直接报错、关闭人机模式、跳过本轮后续逻辑
+            if (!moveSelected) {
+                out << "\n错误：电脑无法选出合法走法，本局终止。\n";
+                out << "输入 new 可重新选择模式开启新对局，输入 quit 退出程序。\n";
+                cpuBroken = true;
+                continue;
+            }
+
+            // 选棋成功才执行走棋
+            bool moveOk = game.tryMove(aiMove.from, aiMove.to, aiMove.promotion);
+            if (!moveOk) {
+                out << "\n错误：电脑走法执行失败，本局终止。\n";
+                out << "输入 new 可重新选择模式开启新对局，输入 quit 退出程序。\n";
+                cpuBroken = true;
+                continue;
+            }
+
+            // 走棋成功：输出+刷新棋盘+进入下一轮
+            out << "Computer plays: " << notation::text(aiMove) << '\n';
+            showBoard(game, out);
+            continue;
+        }
+        
+
+
         out << "\n> " << std::flush;
         if (!std::getline(in, line)) break;
         std::transform(line.begin(), line.end(), line.begin(), notation::lower);
@@ -110,6 +181,22 @@ void runConsole(Game& game, std::istream& in, std::ostream& out) {
         std::string cmd, arg, extra;
         if (!(input >> cmd)) continue;
         input >> arg;
+                // 对局已终止时，只允许全局命令，拦截所有走棋/操作命令
+        if (cpuBroken) {
+            if (arg.empty() && (cmd == "new" || cmd == "reset")) {
+                // 新局命令放行，下面会重置状态
+            } else if (arg.empty() && (cmd == "quit" || cmd == "exit")) {
+                break;
+            } else if (arg.empty() && cmd == "help") {
+                help(out);
+            } else if (arg.empty() && cmd == "board") {
+                showBoard(game, out);
+            } else {
+                out << "本局已终止，无法执行该命令。输入 new 重开新局，输入 quit 退出。\n";
+            }
+            continue;
+        }
+
         if (cmd == "move") {
             std::string target;
             input >> target;
@@ -129,8 +216,11 @@ void runConsole(Game& game, std::istream& in, std::ostream& out) {
             help(out);
         } else if (arg.empty() && cmd == "board") {
             showBoard(game, out);
+
         } else if (arg.empty() && (cmd == "new" || cmd == "reset")) {
+            selectMode(in, out, vsComputer, computerColor);
             game.reset();
+            cpuBroken = false; // 新对局重置电脑异常标记
             showBoard(game, out);
         } else if (arg.empty() && cmd == "history") {
             if (game.plies() == 0) out << "还没有走棋。\n";

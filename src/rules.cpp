@@ -278,10 +278,15 @@ bool Rules::canEnPassant(const Position& curr, Move move) const
 
 GameStatus Rules::getStatus(const Position& curr) const
 {
+    if (curr.halfmoveClock >= 100) {
+        return GameStatus::Draw;
+    }
+
     Color turn = curr.turn;
     bool check = isInCheck(curr.board,turn);
     auto moves = legalMoves(curr);
     bool noMoves = moves.empty();
+
     //判断当前状态 
     if(!check && !noMoves) return GameStatus::Playing;
     else if(!check && noMoves) return GameStatus::Draw;
