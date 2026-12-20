@@ -22,12 +22,15 @@ static void selectMode(std::istream& in, std::ostream& out,
             vsComputer = false; // 输入异常默认双人
             return;
         }
-        if (line == "1") {
+        std::istringstream choice(line);
+        std::string mode, extra;
+        choice >> mode;
+        if (mode == "1" && !(choice >> extra)) {
             vsComputer = false;
             out << "已开启双人模式\n";
             return;
         }
-        if (line == "2") {
+        if (mode == "2" && !(choice >> extra)) {
             vsComputer = true;
             computerColor = Color::Black;
             out << "已开启人机模式，你执白先行\n";
@@ -181,11 +184,9 @@ void runConsole(Game& game, std::istream& in, std::ostream& out) {
         std::string cmd, arg, extra;
         if (!(input >> cmd)) continue;
         input >> arg;
-                // 对局已终止时，只允许全局命令，拦截所有走棋/操作命令
-        if (cpuBroken) {
-            if (arg.empty() && (cmd == "new" || cmd == "reset")) {
-                // 新局命令放行，下面会重置状态
-            } else if (arg.empty() && (cmd == "quit" || cmd == "exit")) {
+        // 电脑异常时仍允许重开，交给下方的公共处理逻辑。
+        if (cpuBroken && !(arg.empty() && (cmd == "new" || cmd == "reset"))) {
+            if (arg.empty() && (cmd == "quit" || cmd == "exit")) {
                 break;
             } else if (arg.empty() && cmd == "help") {
                 help(out);

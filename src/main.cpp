@@ -1,3 +1,7 @@
+#ifdef CHESS_GUI
+#include "gui.hpp"
+int main() { return runGui(); }
+#else
 #include "console.hpp"
 #include "game.hpp"
 #include <iostream>
@@ -18,3 +22,4 @@ int main() {
 #endif
     return 0;
 }
+#endif

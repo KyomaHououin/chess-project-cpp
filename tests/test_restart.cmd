@@ -9,6 +9,7 @@ pushd "%WORK%" || exit /b 1
 rem Each invocation is a separate game process. The fifth move needs the saved
 rem en passant target, and both affected ranks must be correct afterwards.
 (
+    echo 1
     echo e2e4
     echo a7a6
     echo e4e5
@@ -19,6 +20,7 @@ rem en passant target, and both affected ranks must be correct afterwards.
 if errorlevel 1 goto failed
 if not exist chess_live.sav goto failed
 (
+    echo 1
     echo load live
     echo e5d6
     echo history
@@ -32,6 +34,7 @@ echo [PASS] 27 restart and continue a named save (en passant)
 
 rem After the same position occurs three times, a fresh process must reject e2e4.
 (
+    echo 1
     echo g1f3
     echo g8f6
     echo f3g1
@@ -46,6 +49,7 @@ rem After the same position occurs three times, a fresh process must reject e2e4
 if errorlevel 1 goto failed
 if not exist chess.sav goto failed
 (
+    echo 1
     echo load
     echo e2e4
     echo history

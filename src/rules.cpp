@@ -278,22 +278,14 @@ bool Rules::canEnPassant(const Position& curr, Move move) const
 
 GameStatus Rules::getStatus(const Position& curr) const
 {
-    if (curr.halfmoveClock >= 100) {
-        return GameStatus::Draw;
-    }
-
     Color turn = curr.turn;
     bool check = isInCheck(curr.board,turn);
     auto moves = legalMoves(curr);
     bool noMoves = moves.empty();
 
-    //判断当前状态 
-    if(!check && !noMoves) return GameStatus::Playing;
-    else if(!check && noMoves) return GameStatus::Draw;
-    else if(check && !noMoves) return GameStatus::Check;
-    else 
-    {
-        if(turn == Color::White) return GameStatus::BlackWin;
-        else return GameStatus::WhiteWin;
-    }
+    // 最后一步将死优先于课程版的五十回合自动判和。
+    if (noMoves && check)
+        return turn == Color::White ? GameStatus::BlackWin : GameStatus::WhiteWin;
+    if (noMoves || curr.halfmoveClock >= 100) return GameStatus::Draw;
+    return check ? GameStatus::Check : GameStatus::Playing;
 }

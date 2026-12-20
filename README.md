@@ -1,24 +1,34 @@
-# C++ 国际象棋 · 本地双人版
+# C++ 国际象棋
 
-这是本地双人命令行版。白方先走，大写代表白棋，小写代表黑棋。界面使用中文，命令使用英文字母。没有联网、人机对战或图形窗口。
+支持终端和 Windows 图形窗口，两种入口共用棋规、存档和人机模块。可选本地双人或人机对战。人机模式下玩家执白，电脑从合法走法中随机选一步。
 
-## 运行与编译
+## Windows 图形版
 
-在 Windows PowerShell 中进入项目根目录。如果已经编译好，直接运行 `.\build\chess.exe`。从源码编译需要将 g++ 加入 PATH。已在 Windows 的 MSYS2 UCRT64 g++ 16.2.0 上使用 C++11 测试。
+在项目根目录双击 `play-gui.cmd`，或在 PowerShell 中运行 `.\play-gui.cmd`。脚本使用 MinGW-w64 g++ 和 Windows 自带的 GDI+，不需要下载图片或安装棋力引擎。首次编译后可直接运行 `.\build\chess-gui.exe`。`.\play-gui.cmd compile` 只编译。
 
-| 在项目根目录运行 | 效果 |
-|---|---|
-| `.\build.cmd` | 编译游戏和测试，再执行测试 |
-| `.\build.cmd run` | 编译并启动游戏 |
-| `.\build.cmd test` | 重新编译游戏和测试，执行 26 组 C++ 测试和 2 组跨进程测试 |
-| `.\build\test_chess.exe` | 只重跑已编译的 26 组 C++ 测试 |
-| `.\tests\test_restart.cmd` | 用已编译的游戏重跑 2 组跨进程存读档测试 |
+- 点击起点再点击目标格，或直接拖动棋子。圆点代表可走的空格，圆环代表可吃的棋子。右键或 Esc 取消选择。
+- 兵到达底线时点选后、车、象或马。翻转棋盘只改变视角。滚动鼠标滚轮查看较早的棋谱。
+- 默认本地双人。切换模式会开启新局。读取棋局沿用当前模式，若轮到电脑则自动走一步。
+- 图形版使用当前工作目录下的 `chess_gui.sav`。从同一目录启动终端版后，`load gui` 可接续图形版，`save gui` 可向图形版传递棋局。双击 exe 时工作目录可能不同，建议统一从项目根目录启动。
 
-构建脚本直接编译 `src/board.cpp`、`src/pieces.cpp`、`src/rules.cpp` 和 C 的对局与交互模块。整个流程可离线执行，不依赖 Git 历史、临时裁判或第三方测试框架。游戏与测试各有自己的 main，需分开链接。
+## 终端版与测试
 
-完整运行通过时，控制台会先显示 `26/26 C++ test groups passed.`，再显示 `2/2 process restart tests passed.`。编译或测试失败时脚本返回非零退出码。跨进程测试使用独立的 `build/restart-*` 目录，成功后清理，失败时保留棋谱和日志。A 的测试使用断言，编译时请保留断言。
+在项目根目录运行 `.\build\chess.exe`。编译需要将 g++ 加入 PATH。若当前 `build.cmd` 的 CORE 列表尚未加入 `src\cpu.cpp`，可用下列 PowerShell 命令直接编译并测试。
 
-## 第一次对局
+```powershell
+New-Item -ItemType Directory -Force build | Out-Null
+$core = "src/board.cpp","src/pieces.cpp","src/rules.cpp","src/game.cpp","src/save.cpp","src/console.cpp","src/cpu.cpp"
+g++ -std=c++11 -O2 -static -Iinclude @core src/main.cpp -o build/chess.exe
+g++ -std=c++11 -O2 -static -Iinclude @core tests/test_main.cpp -o build/test_chess.exe
+.\build\test_chess.exe
+.\tests\test_restart.cmd
+```
+
+测试包含 27 组 C++ 测试和 2 组跨进程存读档测试。请保留断言。
+
+## 第一次终端对局
+
+启动或输入 `new` 后，输入 `1` 选择双人，或 `2` 选择人机。大写代表白棋，小写代表黑棋。以下示例先选双人模式。
 
 在游戏的 `>` 提示符后逐行输入下面的命令。第一步查询应显示 `e3 e4`。尝试 `e2e5` 会被拒绝，白方仍然可以继续走 `e2e4`。
 
@@ -31,7 +41,7 @@ save demo
 quit
 ```
 
-从同一个目录再次运行程序，输入 `load demo`、`history`，应看到两步有效棋谱，接着可以走 `g1f3`。
+从同一个目录再次运行程序，选择双人模式，输入 `load demo`、`history`，应看到两步有效棋谱，接着可以走 `g1f3`。
 
 | 命令 | 功能 |
 |---|---|
@@ -51,19 +61,19 @@ quit
 | `include/types.hpp` | 团队共用的颜色、坐标、棋子、走法和对局状态 |
 | `include/board.hpp`、`src/board.cpp`、`include/pieces.hpp`、`src/pieces.cpp` | A 的棋盘、初始局面、路径检查和六种棋子的基础走法 |
 | `include/rules.hpp`、`src/rules.cpp` | B 的裁判负责试走、王安全、特殊走法、合法步、将军、将死和逼和 |
-| `src/main.cpp` | 建立一个 Game，连接键盘和屏幕，处理 Windows 控制台的中文输出 |
+| `src/main.cpp` | 默认启动终端，加 -DCHESS_GUI 时启动图形版 |
 | `include/console.hpp`、`src/console.cpp` | runConsole 显示棋盘、解释命令、反馈结果。测试时可用字符串代替键盘输入 |
 | `include/notation.hpp` | 统一转换棋子、坐标和走法，界面和存档都用同一套记法 |
 | `include/game.hpp`、`src/game.cpp` | Game 持有局面、裁判、棋谱和历史局面。查询落点、重置游戏、禁止终局后走棋、判断三次重复 |
 | `src/save.cpp` | 把起始局面和棋谱保存为文本。在临时 Game 中验证并重放，全部成功后才替换当前游戏 |
-| `tests/test_main.cpp` | 测试入口。01–14 测对局、交互和基本存读档，15–24 测规则和异常边界，25–26 调用 A 的测试 |
+| `tests/test_main.cpp` | 测试入口。01–14 测对局、交互和基本存读档，15–24 测规则和异常边界，25–26 调用 A 的测试，另测第 100 个半回合将死 |
 | `tests/test_a.hpp`、`tests/test_a_integration.hpp` | 棋盘、六种棋子、攻击格、接口以及标准开局前四层走法计数 |
 | `tests/test_restart.cmd` | 27–28 实际退出再启动游戏，验证存档后的特殊走法和终局锁定 |
 | `build.cmd` | 编译游戏和测试，依次执行两类测试 |
 
-一次走棋从 `runConsole` 进入 `Game::tryMove(from, to, promotion)`。它检查终局后，调用已有的 `tryMove(Move)`。裁判在副本上试走并负责换边。Game 仅在成功时记录历史并采用新局面。以后接入 GUI 可直接调用同一个 Game 接口。不要让 GUI 和命令行的两个 main 一起链接。
+一次走棋从 `runConsole` 进入 `Game::tryMove(from, to, promotion)`。它检查终局后，调用已有的 `tryMove(Move)`。裁判在副本上试走并负责换边。Game 仅在成功时记录历史并采用新局面。图形版的 src/gui.cpp 通过同一个 Game 接口走棋，双方共用 src/cpu.cpp 选择电脑走法。
 
-本版在第三次出现相同局面时自动判和，比较棋子、走方、易位权和实际可用的过路兵机会。支持将军、将死、逼和、升变、易位和吃过路兵。程序记录半回合计数，未实现五十回合规则或子力不足自动判和。
+本版在第三次出现相同局面时自动判和，比较棋子、走方、易位权和实际可用的过路兵机会。支持将军、将死、逼和、升变、易位和吃过路兵。连续 100 个半回合无兵动或吃子时自动判和，将死优先。未实现子力不足自动判和。
 
 存档以 `CHESS_V1` 开头，接下来是从第八行到第一行的起始棋盘、走方、四项易位权、过路兵目标坐标、两个计数器、棋步数和逐行棋谱。支持以合法自定义局面开局。读档文件上限 1 MiB，棋谱上限 20000 步。
 

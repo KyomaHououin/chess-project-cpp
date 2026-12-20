@@ -217,8 +217,8 @@ void badSave() {
 void consoleCommands() {
     TestFile file;
     Game game;
-    std::istringstream input("\nMOVES E2\ne2e5\nE2 E4\nmove e7 e5\nsave " + file.slot +
-        "\nnew\nload " + file.slot + "\nhistory\nmove new\ne 2e4\nh9h2\nmoves i9\n"
+    std::istringstream input("\n1\nMOVES E2\ne2e5\nE2 E4\nmove e7 e5\nsave " + file.slot +
+        "\nnew\n1\nload " + file.slot + "\nhistory\nmove new\ne 2e4\nh9h2\nmoves i9\n"
         "move g1 f3 extra\nload bad.name\nquit\ng1f3\n");
     std::ostringstream output;
     runConsole(game, input, output);
@@ -232,6 +232,10 @@ void consoleCommands() {
     CHECK(text.find("坐标范围") != std::string::npos);
     CHECK(text.find("参数过多") != std::string::npos);
     CHECK(text.find("名称限") != std::string::npos);
+    Game cpuGame;
+    std::istringstream cpuInput("2 \ne2e4\nquit\n");
+    runConsole(cpuGame, cpuInput, output);
+    CHECK(cpuGame.plies() == 2 && cpuGame.getCurrentPlayer() == white);
 }
 
 // 直接测试正式裁判的返回值，另用 Game 验证整盘的历史、终局和存档。
@@ -469,6 +473,16 @@ void saveBoundaries() {
     // 第八步已经三次重复。第九步本身能走，但对局已结束。
     reject(header + "9\ng1f3\ng8f6\nf3g1\nf6g8\ng1f3\ng8f6\nf3g1\nf6g8\ne2e4\n");
 }
+void mateAtLimit() {
+    Position p = kings({5,5}, {7,7});
+    p.halfmoveClock = 99;
+    p.board.put({6,5}, {Kind::Queen, white});
+    Game mate(p), draw(p);
+    CHECK(mate.tryMove({6,5}, {6,6}));
+    CHECK(mate.getStatus() == GameStatus::WhiteWin);
+    CHECK(draw.tryMove({6,5}, {6,4}));
+    CHECK(draw.getStatus() == GameStatus::Draw);
+}
 } // namespace
 
 int main() {
@@ -488,7 +502,8 @@ int main() {
         {"22 white checkmate after reload", whiteMateReload},
         {"23 repetition and special rights", repetitionRights},
         {"24 save format and size limits", saveBoundaries},
-        {"25 board and pieces", testA::run}, {"26 integration and opening counts", testA::runIntegration}
+        {"25 board and pieces", testA::run}, {"26 integration and opening counts", testA::runIntegration},
+        {"checkmate at halfmove 100", mateAtLimit}
     };
     int failures = 0;
     for (const Test& test : tests) {
