@@ -2,7 +2,7 @@
 #include "test_a.hpp"
 #include "game.hpp"
 
-// 等 B 提供 rules.hpp 和 Rules::tryStep 后再接入团队测试。
+// 第 26 组：棋盘、规则与正式 Game 接口的集成测试。
 namespace testA {
 inline void checkGameMoves() {
     const Position start = initialPosition();

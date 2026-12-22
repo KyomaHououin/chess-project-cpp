@@ -1,0 +1,12 @@
+1
+e2e4
+e7e5
+d1h5
+b8c6
+h5e5
+a7a6
+f8e7
+e5e7
+d8e7
+history
+quit

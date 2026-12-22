@@ -5,6 +5,7 @@
 #include <windowsx.h>
 #include <gdiplus.h>
 #include "gui.hpp"
+#include "save_paths.hpp"
 #include "cpu.hpp"
 #include "notation.hpp"
 #include <algorithm>
@@ -20,7 +21,7 @@ const Ink paper(244,242,233), muted(163,173,180), green(176,216,135),
     dark(26,30,35), panel(37,43,49), button(52,60,68), black(25,28,32);
 const int width = 1080, height = 780, cell = 84, left = 28, top = 54;
 const wchar_t *ui = L"Microsoft YaHei UI";
-const char slot[] = "chess_gui.sav";
+const std::string slot = saves::path("gui");
 const Kind promotions[] = {Kind::Queen, Kind::Rook, Kind::Bishop, Kind::Knight};
 
 void fill(Graphics& g, RectF r, Ink c, float radius = 0) {
@@ -239,15 +240,15 @@ struct Table {
         if ((id==Local && !cpu) || (id==Computer && cpu)) return;
         if (id==Flip) { flipped=!flipped; return; }
         if (id==Save) {
-            if (GetFileAttributesA(slot)!=INVALID_FILE_ATTRIBUTES &&
-                MessageBoxW(window,L"覆盖 chess_gui.sav 中的棋局？",L"保存棋局",MB_YESNO|MB_DEFBUTTON2)!=IDYES) return;
-            if (game.save(slot)) { dirty=false; notice=L"棋局已保存"; }
+            if (GetFileAttributesA(slot.c_str())!=INVALID_FILE_ATTRIBUTES &&
+                MessageBoxW(window,L"覆盖 saves/chess_gui.sav 中的棋局？",L"保存棋局",MB_YESNO|MB_DEFBUTTON2)!=IDYES) return;
+            if (saves::ensureDirectory() && game.save(slot)) { dirty=false; notice=L"棋局已保存"; }
             else notice=L"保存失败";
             return;
         }
         if (dirty && MessageBoxW(window,L"放弃未保存的棋局并继续？",L"国际象棋",MB_YESNO|MB_DEFBUTTON2)!=IDYES) return;
         if (id==Load) {
-            if (!game.load(slot)) { notice=L"读取失败，请检查 chess_gui.sav"; return; }
+            if (!game.load(slot)) { notice=L"请检查 saves/chess_gui.sav"; return; }
             notice=L"已读取棋局";
         } else {
             if (id!=Restart) cpu = id==Computer;

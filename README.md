@@ -1,148 +1,121 @@
-# C++ 国际象棋
+# Chess · C++ 国际象棋
 
-一个支持终端与 Windows 图形窗口的国际象棋程序。两种入口共用棋规、存档和人机模块，提供本地双人、人机对战、完整的走子与对局状态判定，以及可回放的文本存档。
+Play a local game on Windows in a terminal or a graphical window. Both interfaces use the same rules and save files. Play against a friend or a computer that chooses a random legal move.
 
-## 功能概览
+在同一台电脑上双人对弈，或执白挑战电脑。终端与图形窗口共用棋规和存档，可以在一个界面保存，换到另一个界面继续。两个界面都使用中文。
 
-- **完整走子规则**：六种棋子的移动、吃子、路径阻挡、将军、应将、将死、逼和。
-- **特殊走法**：王车易位（含易位权与路线上受攻击检查）、吃过路兵、兵升变（`q`/`r`/`b`/`n`）。
-- **和棋与终局**：三次重复局面判和、连续 100 个半回合无兵动或吃子判和；将死优先于和棋。**未实现子力不足判和**。
-- **两种界面**：终端命令行版 `chess.exe` 与 Windows GDI+ 图形版 `chess-gui.exe`，共享同一套 `Game`/`Rules`/`CPU` 接口。
-- **人机模式**：玩家执白，电脑枚举全部合法走法后随机选择一步。当前为入门级随机策略，不含子力评估或搜索。
-- **存档系统**：`CHESS_V1` 文本格式，保存起始局面、易位权、过路兵目标、计数器和逐行棋谱；读档时在临时对局中完整重放验证。
+<img src="docs/board.png" width="760" alt="白黑双方分别走出 e4 和 e5 后，白方选中 g1 的马，棋盘标出三个合法落点">
 
-## 面向对象设计
+## Quick start · 快速开始
 
-项目没有为了凑字数而堆砌语法，但核心模块自然用到了以下 C++ 机制：
+On Windows, add MinGW-w64 `g++` to PATH and run these commands in PowerShell. The GUI uses Windows GDI+. Only the optional paced demos need Python 3.
 
-- **封装**：`Board` 用私有 `cells[8][8]` 保存棋盘，只通过 `at`/`put` 访问并在越界时抛出 `std::out_of_range`；`Game` 对外只暴露走棋、查询、存档等接口，内部状态（局面、规则对象、棋谱、历史）保持私有。
-- **继承与多态**：`PieceRule` 是抽象基类，定义纯虚函数 `attacks`（以及走法生成接口），六个派生类 `PawnRule`、`KnightRule`、`BishopRule`、`RookRule`、`QueenRule`、`KingRule` 各自重写；`ruleFor` 用函数内 `static` 单例返回 `const PieceRule&`，`Rules` 通过基类引用分发，不写按棋子类型分支的 `switch`。
-- **虚析构**：`PieceRule` 提供 `virtual ~PieceRule() = default;`，保证通过基类指针/引用管理派生对象时析构正确；测试辅助结构 `TestFile` 也利用析构函数在离开作用域时清理临时文件。
-- **构造与初始化**：`Square` 提供默认构造和 `(file, rank)` 构造，`Piece`、`Move` 的构造函数带默认参数；`Game` 提供 `explicit Game(const Position&)`，默认构造函数用初始化列表委托到初始局面；`Position`、`CastlingRights` 等使用类内成员默认初始化。
-- **函数重载**：`Game::tryMove(Square, Square, Kind)` 与 `Game::tryMove(Move)`；`notation::text(Square)` 与 `notation::text(const Move&)`。
-- **运算符重载**：`Square`、`Piece`、`Move` 重载 `==`/`!=`，使 `std::find` 等标准算法可以直接按值比较坐标和棋子。
-- **拷贝与 RAII**：裁判在 `Position` 副本（`Position trial = curr;`）上试走，失败不会污染真实局面；读档失败用临时 `Game` + 移动赋值保证强异常安全；`std::ifstream`/`std::ofstream` 在作用域结束时自动关闭，测试辅助结构 `TestFile` 的析构函数会自动删除临时存档文件。
-
-## 构建与运行
-
-### 终端版
-
-在项目根目录执行：
+在 Windows 上安装支持 C++11 的 MinGW-w64，将 `g++` 加入 PATH。图形版使用系统自带的 GDI+。编译、对局和自动测试均可离线完成。
 
 ```powershell
-.\build.cmd          # 编译并运行全部测试
-.\build.cmd build    # 只编译 chess.exe 和 test_chess.exe
-.\build.cmd run      # 编译后直接启动终端版
-.\build\chess.exe    # 运行已编译的终端版
+git clone https://github.com/KyomaHououin/chess-project-cpp.git
+cd chess-project-cpp
+.\build.cmd test
+.\play-gui.cmd
 ```
 
-`build.cmd` 使用 MinGW-w64 `g++`，编译参数包含 `-std=c++11 -Wall -Wextra -pedantic -O2 -static`。如果 `g++` 不在 PATH 中，请先配置 MinGW 环境。
+| Command | What it does | 用途 |
+| --- | --- | --- |
+| `.\build.cmd test` | Build and run all checks | 编译终端版和测试，运行 27 组 C++ 测试与 2 组重启测试 |
+| `.\build.cmd build` | Build the console game | 只编译终端版 |
+| `.\build.cmd run` | Start a console game | 编译并启动终端版 |
+| `.\play-gui.cmd` | Start the GUI | 编译并打开图形窗口，加 `compile` 只编译 |
+| `.\tests\demo.cmd all 900` | Play four scripted examples | 每条命令间隔 900 毫秒，需要 Python 3 |
 
-也可用下列 PowerShell 命令手动编译并测试。
+**直接运行**　编译后可双击 `build/chess-gui.exe` 或 `build/chess.exe`。在终端输入 `1` 选择双人，输入 `2` 选择人机。电脑执黑，从全部合法走法中随机选一步。
 
+**图形操作**　点击起点和终点，或拖动棋子。圆点表示可走的空格，圆环表示可吃的棋子。右键或 Esc 取消选择。兵到达底线后点选升变棋子。滚动鼠标滚轮查看棋谱，翻转棋盘只改变视角。
+
+## Save and resume · 重启后吃过路兵
+
+Black has just played d7–d5. Save the position and quit. After you restart, White can still capture on d6. This example uses the same moves as [restart test 28](tests/test_restart.cmd).
+
+下面用一盘棋验证存档能否保留只在下一步有效的吃过路兵机会。示例会覆盖同名的 `stage` 存档。
+
+**第一次启动**　在终端选择双人模式，依次输入以下内容。黑兵最后一步从 d7 走到 d5。
+
+```text
+1
+e2e4
+a7a6
+e4e5
+d7d5
+save stage
+quit
 ```
-New-Item -ItemType Directory -Force build | Out-Null
-$core = "src/board.cpp","src/pieces.cpp","src/rules.cpp","src/game.cpp","src/save.cpp","src/console.cpp","src/cpu.cpp"
-g++ -std=c++11 -O2 -static -Iinclude @core src/main.cpp -o build/chess.exe
-g++ -std=c++11 -O2 -static -Iinclude @core tests/test_main.cpp -o build/test_chess.exe
-.\build\test_chess.exe
-.\tests\test_restart.cmd
+
+**再次启动**　运行 `.\build\chess.exe`，输入以下内容。
+
+```text
+1
+load stage
+moves e5
+e5d6
+history
 ```
 
-### Windows 图形版
+`moves e5` 应列出 d6。执行 `e5d6` 后，白兵落在 d6，d5 的黑兵消失，棋谱第 5 步为 `e5d6`。若想改用图形版继续，输入 `save gui`，再在图形版点击“读取棋局”。
 
-双击 `play-gui.cmd`，或在根目录执行 `.\play-gui.cmd`。`.\play-gui.cmd compile` 只编译图形版，产物为 `build\chess-gui.exe`。程序使用 Windows 自带 GDI+，不依赖外部图片或棋力引擎。
+### Save files · 存档位置
 
-图形版操作：点击起点再点击终点，或直接拖动棋子；圆点表示可走空格，圆环表示可吃棋子；右键或 Esc 取消选择。兵到底线时弹出升变选择；滚轮可查看较早棋谱。图形版存档为当前工作目录下的 `chess_gui.sav`，终端版可用 `load gui` / `save gui` 与图形版交换棋局。
+Both programs in `build/` use the project's `saves/` directory regardless of where you launch them. Saves are local and excluded from Git.
 
-## 终端命令
+首次保存时自动创建 `saves/`。旧版用户可把项目根目录或 `build/` 中的个人 `.sav` 文件移入该目录，保留文件名。若有同名存档，请先备份。
 
-启动后先选择模式：输入 `1` 为本地双人，输入 `2` 为人机（玩家执白）。大写棋子为白方，小写为黑方。
+| 操作 | 文件 |
+| --- | --- |
+| `save` / `load` | `saves/chess.sav` |
+| `save stage` / `load stage` | `saves/chess_stage.sav` |
+| 图形版保存或读取，终端 `save gui` / `load gui` | `saves/chess_gui.sav` |
 
-| 命令 | 说明 |
-|---|---|
-| `help`、`board` | 查看帮助 / 重新显示棋盘 |
-| `moves e2` 或 `e2` | 查询当前走棋方在该格棋子的所有合法落点 |
-| `e2e4`、`e2 e4`、`move e2 e4` | 提交一步走棋 |
-| `a7a8q` | 兵升变，末尾 `q` 后、`r` 车、`b` 象、`n` 马 |
-| `history` | 查看已接受的全部棋步 |
-| `save [名称]`、`load [名称]` | 存档 / 读档。无名称时使用 `chess.sav`；自定义名称生成 `chess_<名称>.sav`，限 1–32 位英文字母、数字、下划线或短横线 |
-| `new`、`quit` | 重新开始 / 退出。不会自动保存，同名存档会被覆盖 |
+名称限 1–32 个英文字母、数字、下划线或短横线，忽略大小写。终端同名保存会覆盖旧文件，退出时不会自动保存。存档保留局面和棋谱，读取时沿用当前对战模式。
 
-非法走法会被拒绝并保持原局面；对局已经结束后不能再走棋，需要 `new` 重开。
+## Console commands · 终端速查
 
-## 边界情况演示脚本（本地双人）
+| 输入 | 作用 |
+| --- | --- |
+| `help`、`board`、`history` | 查看帮助、棋盘或棋谱。大写代表白棋，小写代表黑棋 |
+| `moves e2` 或 `e2` | 查询合法落点。开局可走 e3、e4 |
+| `e2e4`、`e2 e4`、`move e2 e4` | 提交走法。非法走法不会换边或记入棋谱 |
+| `e1g1`、`e1c1` | 满足易位条件时，白方短易位或长易位 |
+| `a7a8q` | 兵升变。末尾用 `q` 后、`r` 车、`b` 象、`n` 马 |
+| `new`、`quit` | 重开并选择模式、退出 |
 
-为便于课堂展示和验收，仓库提供了四个可复现的边界场景输入文件，全部自动选择**本地双人模式**并逐步喂入命令，每个回合之间可以看清棋盘变化：
+## Design · 代码与分工
 
-| 场景 | 覆盖内容 | 看点 |
-|---|---|---|
-| `castling` | 王车易位 | 先尝试 `e1g1` 被拒（路线未清空），随后白方短易位 `e1g1`、黑方短易位 `e8g8` |
-| `promotion` | 吃过路兵、兵升变 | 包含一次吃过路兵；无升变后缀的 `g7h8` 被提示补充 `q/r/b/n`，`g7h8q` 升变为后并吃掉黑车 |
-| `check` | 将军、应将 | 黑方被将军时忽略将军的走法被拒绝，随后挡将、再将军、吃后解将 |
-| `checkmate` | 将死与终局锁定 | 愚人杀四步将死黑方，之后继续输入走法会被拒绝并提示已结束 |
+| 模块 | 关键文件 | 设计 |
+| --- | --- | --- |
+| A · 棋盘与棋子 | [Board](src/board.cpp) · [PieceRule](include/pieces.hpp) · [六种棋子](src/pieces.cpp) | 棋盘封装 64 个格子。六种棋子通过虚函数实现各自的攻击与移动规则 |
+| B · 裁判与电脑 | [Rules](src/rules.cpp) · [CPU](src/cpu.cpp) | 裁判在局面副本上试走并检查王的安全。电脑复用合法走法列表，只选步，不提交 |
+| C · 对局与存档 | [Game](src/game.cpp) · [存档](src/save.cpp) · [终端](src/console.cpp) | 合法走法才更新局面和历史。读档时在临时对局重放棋谱，全部通过才替换当前局面 |
+| 共享接口 | [数据类型](include/types.hpp) · [记法](include/notation.hpp) · [入口](src/main.cpp) · [图形窗口](src/gui.cpp) | 两个界面都通过 `Game::tryMove` 提交走法，使用同一套 [存档命名规则](include/save_paths.hpp) |
 
-运行方式（需要本机有 `python`，项目自带的 `tests/run_demo.py` 只使用标准库）：
+**规则范围**　支持将军、将死、逼和、王车易位、吃过路兵和四种升变。第三次出现相同局面，或连续 100 个半回合没有兵动或吃子时自动判和，最后一步将死优先。尚未实现子力不足自动判和、悔棋和棋力搜索。
+
+**存档格式**　`CHESS_V1` 文本记录起始棋盘、走方、易位权、过路兵目标、计数器和逐步棋谱。读档上限为 1 MiB 和 20,000 个半回合。
+
+## Tests and demos · 测试与演示
+
+Run `.\build.cmd test` from the project root. The [test report](docs/TESTS.md) lists inputs, expected results, observed results and AI assistance.
+
+- [测试入口](tests/test_main.cpp) 覆盖走棋、应将、终局、异常输入和损坏存档。测试捕获预期异常，并检查被拒绝的操作是否改变原局。
+- [棋盘测试](tests/test_a.hpp) 和 [集成测试](tests/test_a_integration.hpp) 使用 `assert` 验证棋子规则与开局计数。前四层合法走法序列数依次为 **20、400、8,902、197,281**。编译测试时请保留断言。
+- [重启测试](tests/test_restart.cmd) 使用独立的临时目录，验证吃过路兵与三次重复判和，不读取或覆盖玩家存档。
+
+| 演示 | 看点 |
+| --- | --- |
+| [castling](tests/demos/castling.txt) | 开局立即易位被拒，清空路径后双方完成短易位 |
+| [promotion](tests/demos/promotion.txt) | 吃过路兵后推进，比较 `g7h8` 与 `g7h8q` |
+| [check](tests/demos/check.txt) | 忽略将军被拒，随后挡将、吃掉进攻的后 |
+| [checkmate](tests/demos/checkmate.txt) | 黑后走到 h4 将死白王，终局后无法再落子 |
+
+单独演示可运行 `.\tests\demo.cmd promotion 600`。没有 Python 时，先编译终端版，再用 PowerShell 直接输入演示文件。
 
 ```powershell
-tests\demo.cmd                 # 显示菜单，选择 1–4 或 all
-tests\demo.cmd all 900         # 依次运行四个场景，每步间隔 900 毫秒
-tests\demo.cmd check 600       # 只运行将军场景，每步 600 毫秒
-tests\demo.cmd castling 0      # 不等待，适合快速回归
+Get-Content .\tests\demos\promotion.txt | .\build\chess.exe
 ```
-
-`tests\demo.cmd` 在缺少 `build\chess.exe` 时会先调用 `build.cmd build`。如果不需要逐步停顿，也可以直接用输入重定向：
-
-```powershell
-.\build\chess.exe < tests\demos\promotion.txt
-```
-
-输入文件在 `tests\demos\` 下，第一行固定为 `1`（选择双人模式），之后每行一条终端命令。修改这些 txt 即可新增演示脚本，无需改动程序。
-
-## 测试
-
-`build.cmd` 默认执行完整测试，当前共 **27 组 C++ 测试 + 2 组跨进程存读档测试**：
-
-- `tests/test_main.cpp`：测试入口。01–14 覆盖对局、终端交互和基础存读档；15–24 覆盖规则与异常边界；25–26 调用 A 的测试；27 检查第 100 个半回合将死。
-- `tests/test_a.hpp`、`tests/test_a_integration.hpp`：棋盘、六种棋子、攻击格、接口集成以及标准开局前四层走法计数。
-- `tests/test_restart.cmd`：实际退出并重新启动 `chess.exe`，验证读档后的特殊走法和终局锁定。
-
-也可以手动编译并运行：
-
-```powershell
-New-Item -ItemType Directory -Force build | Out-Null
-$core = "src/board.cpp","src/pieces.cpp","src/rules.cpp","src/game.cpp","src/save.cpp","src/console.cpp","src/cpu.cpp"
-g++ -std=c++11 -O2 -static -Iinclude @core src/main.cpp -o build/chess.exe
-g++ -std=c++11 -O2 -static -Iinclude @core tests/test_main.cpp -o build/test_chess.exe
-.\build\test_chess.exe
-.\tests\test_restart.cmd
-```
-
-## 项目结构
-
-| 路径 | 职责 |
-|---|---|
-| `include/types.hpp` | 团队共用类型：颜色、坐标 `Square`、棋子 `Piece`、走法 `Move`、对局状态 |
-| `include/board.hpp`、`src/board.cpp` | A：棋盘封装、初始局面、路径检查 |
-| `include/pieces.hpp`、`src/pieces.cpp` | A：`PieceRule` 抽象基类与六种棋子的派生规则类 |
-| `include/rules.hpp`、`src/rules.cpp` | B：裁判。试走、王安全、特殊走法、合法走法枚举、将军/将死/逼和判定 |
-| `include/cpu.hpp`、`src/cpu.cpp` | B：电脑走法选择。当前枚举全部合法走法并用 `std::mt19937` 随机选一步 |
-| `include/game.hpp`、`src/game.cpp` | C：对局控制。持有局面、裁判、棋谱与历史局面，处理重开、终局锁定、三次重复 |
-| `src/save.cpp` | C：`CHESS_V1` 文本存档读写与完整重放验证 |
-| `include/console.hpp`、`src/console.cpp` | C：终端交互循环、命令解析、模式选择、人机回合调度 |
-| `include/notation.hpp` | 统一坐标/棋子/走法的文本记法 |
-| `include/gui.hpp`、`src/gui.cpp` | C：GDI+ 图形界面，复用 `Game` 与 `cpu` 接口 |
-| `src/main.cpp` | 程序入口，默认终端版，定义 `CHESS_GUI` 时启动图形版 |
-| `tests/demo.cmd`、`tests/run_demo.py`、`tests/demos/*.txt` | 边界场景逐步演示脚本与输入文件 |
-| `build.cmd`、`play-gui.cmd` | 构建和启动脚本 |
-
-一次走棋从界面进入 `Game::tryMove(from, to, promotion)`，检查终局后调用 `tryMove(Move)`。裁判在局面副本上试走并验证己方王是否安全，成功后才换边并由 `Game` 记录棋谱和历史局面；失败时原局面保持不变。
-
-## 已知限制与后续计划
-
-- **子力不足判和尚未实现**：目前只支持三次重复局面判和与 100 个半回合规则判和，单王对单王等子力不足局面不会自动判和。
-- **电脑棋力有限**：`chooseCpuMove` 只做合法走法枚举 + 随机选择，不会评估吃子收益、将军威胁或位置好坏。后续计划加入基于子力价值的贪心评估，再进一步接入 Stockfish 等外部引擎提高难度。
-- **复盘与悔棋**：当前可以 `history` 查看棋谱，但没有逐步回退（悔棋）和图形化复盘分析功能，计划后续补充。
-- **AI 使用说明**：项目整体框架和部分样板代码由 AI 辅助搭建，各成员负责实现自己模块的核心功能，并用 AI 做代码审查与边界 bug 验收；展示 PPT 的视觉排版也使用 AI 辅助完成，技术内容与演示结果均经实际编译运行验证。
-
-更详细的测试记录与 AI 协作过程见 [C_TESTS.md](C_TESTS.md)。

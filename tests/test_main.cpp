@@ -1,8 +1,11 @@
 #include "game.hpp"
+#include "cpu.hpp"
+#include "save_paths.hpp"
 #include "console.hpp"
 #include "notation.hpp"
 #include "test_a_integration.hpp"
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -19,7 +22,8 @@ const Color white = Color::White, black = Color::Black;
 
 struct TestFile {
     std::string slot = "test" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    std::string path = "chess_" + slot + ".sav";
+    std::string path = saves::path(slot);
+    TestFile() { CHECK(saves::ensureDirectory()); }
     ~TestFile() { std::remove(path.c_str()); }
 };
 
@@ -108,6 +112,17 @@ void checkResponse() {
     play(game, "e2e4 d7d5 f1b5");
     CHECK(game.getStatus() == GameStatus::Check);
     CHECK(!game.tryMove({0,6}, {0,5}));
+
+    // 电脑只负责选步。固定随机种子，检查应将效果，不限定具体走法。
+    const Game before = game;
+    std::mt19937 rng(2026);
+    Move reply;
+    CHECK(chooseCpuMove(game, reply, rng));
+    checkSameGame(game, before);
+    Position next;
+    CHECK(Rules().tryStep(game.position(), reply, next) == Result::Ok);
+    assert(!Rules().isInCheck(next.board, black));
+
     play(game, "c7c6");
     CHECK(game.getStatus() == GameStatus::Playing && game.plies() == 4);
 }
@@ -118,6 +133,9 @@ void checkmate() {
     CHECK(game.getStatus() == GameStatus::BlackWin);
     CHECK(game.getLegalMoves(4,1).empty());
     CHECK(!game.tryMove({4,1}, {4,3}) && game.plies() == 4);
+    std::mt19937 rng(2026);
+    Move move;
+    CHECK(!chooseCpuMove(game, move, rng));
 }
 
 void stalemate() {
@@ -215,6 +233,9 @@ void badSave() {
 }
 
 void consoleCommands() {
+    CHECK(saves::path("") == "saves/chess.sav");
+    CHECK(saves::path("gui") == "saves/chess_gui.sav");
+    CHECK(saves::path("../escape").empty());
     TestFile file;
     Game game;
 // 启动和 new 后都要先选择双人模式。
@@ -280,6 +301,17 @@ void ruleResults() {
     // 单独构造“直接吃王”的请求，正常棋局在将死时已结束。
     end.board.put({7,1}, {Kind::Rook,white});
     expectRejection(end, {{7,1},{7,7}}, Result::KingTarget);
+
+    // 缺王违反 isInCheck 的前提，不能把损坏的棋盘当成“未被将军”。
+    Board broken = p.board;
+    broken.put({4,0}, Piece{});
+    try {
+        Rules().isInCheck(broken, white);
+        throw std::runtime_error("missing white king was not detected");
+    } catch (const std::logic_error& error) {
+        // out_of_range 也是 logic_error 的子类，不能把越界误判为通过。
+        CHECK(std::string(error.what()) == "missing king");
+    }
 }
 
 void turnCounters() {

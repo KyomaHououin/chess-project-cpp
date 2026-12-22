@@ -1,4 +1,5 @@
 #include "cpu.hpp"
+#include "save_paths.hpp"
 #include "console.hpp"
 #include "game.hpp"
 #include "notation.hpp"
@@ -112,15 +113,13 @@ void play(Game& game, const std::string& first, const std::string& second, std::
 }
 
 void fileCommand(Game& game, bool saving, const std::string& slot, std::ostream& out) {
-    // 限制为当前目录的棋谱，避免误把源文件当作存档覆盖。
-    if (slot.size() > 32 || slot.find_first_not_of(
-            "abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos) {
+    const std::string path = saves::path(slot);
+    if (path.empty()) {
         out << "名称限 1 到 32 个英文字母、数字、下划线或短横线。\n";
         return;
     }
-    const std::string path = slot.empty() ? "chess.sav" : "chess_" + slot + ".sav";
     if (saving) {
-        out << (game.save(path) ? "已保存 " : "保存失败 ") << path << '\n';
+        out << (saves::ensureDirectory() && game.save(path) ? "已保存 " : "保存失败 ") << path << '\n';
     } else if (game.load(path)) {
         out << "已读取 " << path << '\n';
         showBoard(game, out);

@@ -1,0 +1,13 @@
+1
+h2h4
+a7a6
+h4h5
+g7g5
+h5g6
+g8f6
+g6g7
+d7d5
+g7h8
+g7h8q
+history
+quit

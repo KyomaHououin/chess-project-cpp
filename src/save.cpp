@@ -1,8 +1,29 @@
 #include "game.hpp"
+#include "save_paths.hpp"
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
+#include <cerrno>
 #include "notation.hpp"
 #include <fstream>
 #include <limits>
 #include <utility>
+
+std::string saves::path(const std::string& slot) {
+    if (slot.size() > 32 || slot.find_first_not_of(
+            "abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos) return {};
+    return slot.empty() ? "saves/chess.sav" : "saves/chess_" + slot + ".sav";
+}
+
+bool saves::ensureDirectory() {
+#ifdef _WIN32
+    return _mkdir("saves") == 0 || errno == EEXIST;
+#else
+    return mkdir("saves", 0755) == 0 || errno == EEXIST;
+#endif
+}
 
 namespace {
 // 限制损坏文件中的步数，给重放时递增的计数器留下空间。

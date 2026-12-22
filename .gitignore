@@ -67,6 +67,8 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# Console chess saves
+# Local settings and player saves (including old root-level saves)
+/.vscode/
+/saves/
 chess.sav
 chess_*.sav
