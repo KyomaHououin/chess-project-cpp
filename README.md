@@ -1,5 +1,7 @@
 # Chess · C++ 国际象棋
 
+**In active development · 项目仍在持续开发中**　[Roadmap · 后续计划](#roadmap--后续计划)
+
 Play a local game on Windows in a terminal or a graphical window. Both interfaces use the same rules and save files. Play against a friend or a computer that chooses a random legal move.
 
 在同一台电脑上双人对弈，或执白挑战电脑。终端与图形窗口共用棋规和存档，可以在一个界面保存，换到另一个界面继续。两个界面都使用中文。
@@ -88,16 +90,27 @@ Both programs in `build/` use the project's `saves/` directory regardless of whe
 
 ## Design · 代码与分工
 
-| 模块 | 关键文件 | 设计 |
-| --- | --- | --- |
-| A · 棋盘与棋子 | [Board](src/board.cpp) · [PieceRule](include/pieces.hpp) · [六种棋子](src/pieces.cpp) | 棋盘封装 64 个格子。六种棋子通过虚函数实现各自的攻击与移动规则 |
-| B · 裁判与电脑 | [Rules](src/rules.cpp) · [CPU](src/cpu.cpp) | 裁判在局面副本上试走并检查王的安全。电脑复用合法走法列表，只选步，不提交 |
-| C · 对局与存档 | [Game](src/game.cpp) · [存档](src/save.cpp) · [终端](src/console.cpp) | 合法走法才更新局面和历史。读档时在临时对局重放棋谱，全部通过才替换当前局面 |
-| 共享接口 | [数据类型](include/types.hpp) · [记法](include/notation.hpp) · [入口](src/main.cpp) · [图形窗口](src/gui.cpp) | 两个界面都通过 `Game::tryMove` 提交走法，使用同一套 [存档命名规则](include/save_paths.hpp) |
+| 姓名与学号 | GitHub | 时区 | 负责模块 | 关键文件 | 具体分工与设计 |
+| --- | --- | --- | --- | --- | --- |
+| **叶帝延**<br>2510055 | [@DiYanYe](https://github.com/DiYanYe) | UTC+8 | A · 棋盘与棋子 | [Board](src/board.cpp) · [PieceRule](include/pieces.hpp) · [六种棋子](src/pieces.cpp) | 封装棋盘，检查移动路径，通过虚函数实现六种棋子的移动与攻击规则，验证开局走法计数。 |
+| **邹光磊**<br>2510074 | [@KyomaHououin](https://github.com/KyomaHououin) | UTC+8 | B · 规则裁判与人机对战 | [Rules](src/rules.cpp) · [CPU](src/cpu.cpp) | 在局面副本上试走，检查王的安全，处理特殊走法和终局判定。让电脑从合法走法中随机选步，由 Game 提交。 |
+| **赵振崴**<br>2510067 | [@zzw001890](https://github.com/zzw001890) | UTC+8 | C · 对局控制、存档与测试 | [Game](src/game.cpp) · [存档](src/save.cpp) · [终端](src/console.cpp) · [测试](tests/test_main.cpp) | 处理终端命令，更新局面与棋谱，组织自动化测试。读档时先在临时对局重放棋谱，验证通过后再替换当前局面。 |
+| **AI 使用声明** | — | — | 公共数据类型与图形界面 | [types.hpp](include/types.hpp) · [gui.hpp](include/gui.hpp) · [gui.cpp](src/gui.cpp) | OpenAI Codex 完成了公共数据类型的定义和 Windows 图形界面的实现，包括棋盘绘制、鼠标交互和棋谱展示。 |
+
+**共享接口**　[终端](src/console.cpp)和[图形窗口](src/gui.cpp)共用[数据类型](include/types.hpp)、[棋谱记法](include/notation.hpp)和[存档命名规则](include/save_paths.hpp)。两个界面都通过 `Game::tryMove` 提交走法，由[程序入口](src/main.cpp)选择启动界面。
 
 **规则范围**　支持将军、将死、逼和、王车易位、吃过路兵和四种升变。第三次出现相同局面，或连续 100 个半回合没有兵动或吃子时自动判和，最后一步将死优先。尚未实现子力不足自动判和、悔棋和棋力搜索。
 
 **存档格式**　`CHESS_V1` 文本记录起始棋盘、走方、易位权、过路兵目标、计数器和逐步棋谱。读档上限为 1 MiB 和 20,000 个半回合。
+
+## Roadmap · 后续计划
+
+We plan to add automatic draws for insufficient material, improve computer play with a greedy strategy based on piece values, and later integrate Stockfish. We also plan to develop chess variants with new rules.
+
+- **完善和棋判定**　增加子力不足自动判和，识别单王对单王、王和单象对单王等双方都无法将死对手的局面。
+- **改进人机对战**　目前电脑从合法走法中随机选步。下一步将为棋子设置子力价值，用贪心算法比较每一步带来的即时子力收益，优先选择收益最大的走法。
+- **接入 Stockfish**　后续计划引入 Stockfish 引擎，通过更深入的局面分析和走法搜索，为玩家提供更强的电脑对手。
+- **开发趣味玩法**　在保留标准国际象棋模式的基础上，探索采用不同初始布局或特殊走子规则的变体。
 
 ## Tests and demos · 测试与演示
 
