@@ -6,6 +6,15 @@ Play a local game on Windows in a terminal or a graphical window. Both interface
 
 在同一台电脑上双人对弈，或执白挑战电脑。终端与图形窗口共用棋规和存档，可以在一个界面保存，换到另一个界面继续。两个界面都使用中文。
 
+## Team contributions · 团队分工
+
+| 姓名与学号 | GitHub | 时区 | 负责模块 | 关键文件 | 具体分工与设计 |
+| --- | --- | --- | --- | --- | --- |
+| **叶帝延**<br>2510055 | [@DiYanYe](https://github.com/DiYanYe) | UTC+8 | A · 棋盘与棋子 | [Board](src/board.cpp) · [PieceRule](include/pieces.hpp) · [六种棋子](src/pieces.cpp) | 封装棋盘，检查移动路径，通过虚函数实现六种棋子的移动与攻击规则，验证开局走法计数。 |
+| **邹光磊**<br>2510074 | [@KyomaHououin](https://github.com/KyomaHououin) | UTC+8 | B · 规则裁判与人机对战 | [Rules](src/rules.cpp) · [CPU](src/cpu.cpp) | 在局面副本上试走，检查王的安全，处理特殊走法和终局判定。让电脑从合法走法中随机选步，由 Game 提交。 |
+| **赵振崴**<br>2510067 | [@zzw001890](https://github.com/zzw001890) | UTC+8 | C · 对局控制、存档与测试 | [Game](src/game.cpp) · [存档](src/save.cpp) · [终端](src/console.cpp) · [测试](tests/test_main.cpp) | 处理终端命令，更新局面与棋谱，组织自动化测试。读档时先在临时对局重放棋谱，验证通过后再替换当前局面。 |
+| **AI 使用声明** | — | — | 公共数据类型与图形界面 | [types.hpp](include/types.hpp) · [gui.hpp](include/gui.hpp) · [gui.cpp](src/gui.cpp) | OpenAI Codex 完成了公共数据类型的定义和 Windows 图形界面的实现，包括棋盘绘制、鼠标交互和棋谱展示。 |
+
 <img src="docs/board.png" width="760" alt="白黑双方分别走出 e4 和 e5 后，白方选中 g1 的马，棋盘标出三个合法落点">
 
 ## Quick start · 快速开始
@@ -88,14 +97,7 @@ Both programs in `build/` use the project's `saves/` directory regardless of whe
 | `a7a8q` | 兵升变。末尾用 `q` 后、`r` 车、`b` 象、`n` 马 |
 | `new`、`quit` | 重开并选择模式、退出 |
 
-## Design · 代码与分工
-
-| 姓名与学号 | GitHub | 时区 | 负责模块 | 关键文件 | 具体分工与设计 |
-| --- | --- | --- | --- | --- | --- |
-| **叶帝延**<br>2510055 | [@DiYanYe](https://github.com/DiYanYe) | UTC+8 | A · 棋盘与棋子 | [Board](src/board.cpp) · [PieceRule](include/pieces.hpp) · [六种棋子](src/pieces.cpp) | 封装棋盘，检查移动路径，通过虚函数实现六种棋子的移动与攻击规则，验证开局走法计数。 |
-| **邹光磊**<br>2510074 | [@KyomaHououin](https://github.com/KyomaHououin) | UTC+8 | B · 规则裁判与人机对战 | [Rules](src/rules.cpp) · [CPU](src/cpu.cpp) | 在局面副本上试走，检查王的安全，处理特殊走法和终局判定。让电脑从合法走法中随机选步，由 Game 提交。 |
-| **赵振崴**<br>2510067 | [@zzw001890](https://github.com/zzw001890) | UTC+8 | C · 对局控制、存档与测试 | [Game](src/game.cpp) · [存档](src/save.cpp) · [终端](src/console.cpp) · [测试](tests/test_main.cpp) | 处理终端命令，更新局面与棋谱，组织自动化测试。读档时先在临时对局重放棋谱，验证通过后再替换当前局面。 |
-| **AI 使用声明** | — | — | 公共数据类型与图形界面 | [types.hpp](include/types.hpp) · [gui.hpp](include/gui.hpp) · [gui.cpp](src/gui.cpp) | OpenAI Codex 完成了公共数据类型的定义和 Windows 图形界面的实现，包括棋盘绘制、鼠标交互和棋谱展示。 |
+## Design · 程序设计
 
 **共享接口**　[终端](src/console.cpp)和[图形窗口](src/gui.cpp)共用[数据类型](include/types.hpp)、[棋谱记法](include/notation.hpp)和[存档命名规则](include/save_paths.hpp)。两个界面都通过 `Game::tryMove` 提交走法，由[程序入口](src/main.cpp)选择启动界面。
 
